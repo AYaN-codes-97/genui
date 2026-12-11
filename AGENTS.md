@@ -25,7 +25,7 @@ Run `npm run verify` after every meaningful change, not only at the end.
 | `packages/shared/` | Zod contracts shared by server and web | [stream protocol](docs/architecture/stream-protocol.md) |
 | `apps/server/` | Express API (planned) | [ADR 0002](docs/decisions/0002-llm-provider-port.md), [ADR 0003](docs/decisions/0003-server-owns-conversations.md) |
 | `apps/web/` | React chat UI (planned) | [ADR 0001](docs/decisions/0001-own-sse-stream-protocol.md) |
-| `tools/harness/` | Repo sensors: `check:docs`, `guard:tamper` | [ADR 0005](docs/decisions/0005-tamper-guard.md) |
+| `tools/harness/` | Repo sensors: `check:docs`, `guard:tamper` | [ADR 0007](docs/decisions/0007-tamper-guard-pull-request-target.md) |
 | `docs/` | Knowledge bundle: architecture, decisions, references | [docs/index.md](docs/index.md) |
 | `.github/` | CI, ruleset, agent setup, agent profiles, issue and PR templates | [ADR 0006](docs/decisions/0006-first-agent-worker.md) |
 
