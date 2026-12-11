@@ -10,3 +10,4 @@ new ADR, then set the old one to `status: deprecated` with `superseded_by`.
 * [0005 Tamper guard](0005-tamper-guard.md) - A required check, run from main's code, that blocks pull requests which weaken tests or sensors unless a human labels them.
 * [0006 First agent worker](0006-first-agent-worker.md) - One implementer agent works from task issues inside the existing gate, and every pull request records its outcome.
 * [0007 Tamper guard runs from main's workflow](0007-tamper-guard-pull-request-target.md) - The tamper guard triggers on pull_request_target, so a pull request cannot edit the workflow that judges it.
+* [0008 Black-box acceptance tests](0008-black-box-acceptance-tests.md) - Tests written from the signed-off spec before a feature exists, kept in a protected folder the implementer must make pass but cannot edit.

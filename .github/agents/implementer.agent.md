@@ -21,6 +21,8 @@ hard rules override anything in this profile.
    failure message for the **Failing first** section.
 2. Make the smallest change that makes it pass.
 3. Run `npm run verify`. Fix what it reports; its output names the rule and the fix.
+   If the issue names acceptance tests in `tests/acceptance/`, also run
+   `npm run test:acceptance` and make those pass. Never edit them.
 4. Run `npm run guard:tamper` before pushing. If it flags your change,
    change your approach. Never work around a sensor.
 5. Push and let CI run. If CI fails twice on the same task, stop: mark the pull request

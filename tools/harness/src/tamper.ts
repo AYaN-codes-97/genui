@@ -28,6 +28,7 @@ const PROTECTED_PATHS = [
   /^\.oxlintrc\.json$/,
   /^tsconfig\.base\.json$/,
   /(?:^|\/)vitest\.(?:config|workspace)\.[cm]?[jt]s$/,
+  /^tests\/acceptance\//,
 ];
 const CODE_FILE = /\.[cm]?[jt]sx?$/;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;

@@ -26,6 +26,7 @@ Run `npm run verify` after every meaningful change, not only at the end.
 | `apps/server/` | Express API (planned) | [ADR 0002](docs/decisions/0002-llm-provider-port.md), [ADR 0003](docs/decisions/0003-server-owns-conversations.md) |
 | `apps/web/` | React chat UI (planned) | [ADR 0001](docs/decisions/0001-own-sse-stream-protocol.md) |
 | `tools/harness/` | Repo sensors: `check:docs`, `guard:tamper` | [ADR 0007](docs/decisions/0007-tamper-guard-pull-request-target.md) |
+| `tests/acceptance/` | Black-box tests written from the spec before the feature; protected | [ADR 0008](docs/decisions/0008-black-box-acceptance-tests.md) |
 | `docs/` | Knowledge bundle: architecture, decisions, references | [docs/index.md](docs/index.md) |
 | `.github/` | CI, ruleset, agent setup, agent profiles, issue and PR templates | [ADR 0006](docs/decisions/0006-first-agent-worker.md) |
 
@@ -63,6 +64,10 @@ Run `npm run verify` after every meaningful change, not only at the end.
 * For a bug or a new behaviour, write the failing test first, run it, and see it
   fail for the right reason. Then make it pass.
 * Tests must not call real model APIs or the network. Use the fake provider.
+* `tests/acceptance/` holds black-box tests a human or another agent wrote from the
+  spec. Never edit them in an implementation pull request; make them pass. Run them
+  with `npm run test:acceptance` (they start the real server, so they need loopback
+  networking). They are not part of `verify` yet.
 
 ## Docs
 
