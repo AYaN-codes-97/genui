@@ -79,7 +79,8 @@ house rules on top. `npm run check:docs` enforces them and prints a fix for each
   If you can't tell which model you are, use `github-copilot/unknown`.
 * Never add a `verified` entry with a `human:` actor. Only humans add those.
 * External API docs must cite `sources` (footnotes `[^id]` match `sources[].id`)
-  and set `stale_after`.
+  and set `stale_after`. Pull requests only warn about stale docs; a weekly
+  workflow (`doc-freshness.yml`) opens an issue for them.
 * When code changes behaviour that a doc describes, update the doc in the same pull request.
 * To reverse a decision, write a new ADR. Don't rewrite the old one.
 
