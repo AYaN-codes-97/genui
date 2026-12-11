@@ -2,7 +2,8 @@
 type: Architecture Decision
 title: 0005 Tamper guard
 description: A required check, run from main's code, that blocks pull requests which weaken tests or sensors unless a human labels them.
-status: draft
+status: deprecated
+superseded_by: 0007-tamper-guard-pull-request-target.md
 tags: [adr, harness, ci, security]
 generated: { by: github-copilot/claude-opus-5.5, at: "2026-11-22T07:03:23Z" }
 ---
