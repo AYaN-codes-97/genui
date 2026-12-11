@@ -54,4 +54,8 @@ feature; this personal repository doesn't have it.
   `.github/` diff line by line before adding the label.
 * A change to `tamper-guard.yml` takes effect only after it merges. To test one, merge it
   and open a throwaway pull request.
-* Until the second rollout pull request merges, pull requests show two `tamper-guard` runs.
+* The repository is public, and since 2026-12-02 GitHub blocks `pull_request_target` in
+  public repositories unless an Actions event policy allows it. Without one, runs end as
+  `startup_failure` with no jobs. The repository policy "allow tamper-guard
+  pull_request_target" (Settings, Actions, Policies) allows only `pull_request_target`, and
+  only for `tamper-guard.yml`.
