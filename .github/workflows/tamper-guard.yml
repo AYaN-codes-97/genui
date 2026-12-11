@@ -2,10 +2,8 @@ name: Tamper guard
 
 # pull_request_target runs this file from main, so a pull request can't edit its own judge.
 # Nothing from the pull request is installed or run, and no cache is used. See ADR 0007.
-# Rollout: pull_request is removed in a follow-up pull request once this one is on main.
+# The repository's Actions policy must allow pull_request_target for this file (public repo).
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
   pull_request_target:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
