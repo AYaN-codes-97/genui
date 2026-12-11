@@ -25,7 +25,7 @@ Run `npm run verify` after every meaningful change, not only at the end.
 | `packages/shared/` | Zod contracts shared by server and web | [stream protocol](docs/architecture/stream-protocol.md) |
 | `apps/server/` | Express API (planned) | [ADR 0002](docs/decisions/0002-llm-provider-port.md), [ADR 0003](docs/decisions/0003-server-owns-conversations.md) |
 | `apps/web/` | React chat UI (planned) | [ADR 0001](docs/decisions/0001-own-sse-stream-protocol.md) |
-| `tools/harness/` | Repo sensors: `check:docs`, `guard:tamper` | [ADR 0005](docs/decisions/0005-tamper-guard.md) |
+| `tools/harness/` | Repo sensors: `check:docs`, `guard:tamper` | [ADR 0007](docs/decisions/0007-tamper-guard-pull-request-target.md) |
 | `docs/` | Knowledge bundle: architecture, decisions, references | [docs/index.md](docs/index.md) |
 | `.github/` | CI, ruleset, agent setup, agent profiles, issue and PR templates | [ADR 0006](docs/decisions/0006-first-agent-worker.md) |
 
@@ -41,7 +41,8 @@ Run `npm run verify` after every meaningful change, not only at the end.
 * A change to a contract in `packages/shared` needs updated tests in the same pull
   request and an ADR if behaviour changes. See [stream protocol](docs/architecture/stream-protocol.md).
 * Only the Gemini adapter imports `@google/genai`. `apps/web` never imports from
-  `apps/server`. See [system overview](docs/architecture/system.md).
+  `apps/server`. See [system overview](docs/architecture/system.md). Lint
+  (`no-restricted-imports`) and the compiler (`rootDir`) enforce both.
 * Parse data with Zod where it enters the system: HTTP bodies, SSE frames,
   provider responses, environment variables.
 * Every new dependency gets one line in the pull request saying why it is needed.
