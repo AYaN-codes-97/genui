@@ -1,0 +1,65 @@
+name: Doc freshness
+
+# Stale docs fail here, once a week, instead of turning unrelated pull requests red.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: doc-freshness
+  cancel-in-progress: false
+
+jobs:
+  freshness:
+    name: freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check docs, failing on stale ones
+        id: check
+        run: |
+          set +e
+          node tools/harness/src/check-docs.ts --fail-on-stale > report.txt 2>&1
+          status=$?
+          cat report.txt
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the stale-docs issue
+        if: steps.check.outputs.status != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Docs need re-verification"
+          {
+            echo "The weekly \`check:docs --fail-on-stale\` run found problems. For each stale doc: re-check it against its sources, add a \`verified\` event, and move \`stale_after\` forward."
+            echo
+            echo '```text'
+            cat report.txt
+            echo '```'
+            echo
+            echo "Run: $RUN_URL"
+          } > body.md
+          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file body.md
+          else
+            gh issue create --title "$title" --body-file body.md
+          fi
