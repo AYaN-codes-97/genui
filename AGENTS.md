@@ -41,7 +41,8 @@ Run `npm run verify` after every meaningful change, not only at the end.
 * A change to a contract in `packages/shared` needs updated tests in the same pull
   request and an ADR if behaviour changes. See [stream protocol](docs/architecture/stream-protocol.md).
 * Only the Gemini adapter imports `@google/genai`. `apps/web` never imports from
-  `apps/server`. See [system overview](docs/architecture/system.md).
+  `apps/server`. See [system overview](docs/architecture/system.md). Lint
+  (`no-restricted-imports`) and the compiler (`rootDir`) enforce both.
 * Parse data with Zod where it enters the system: HTTP bodies, SSE frames,
   provider responses, environment variables.
 * Every new dependency gets one line in the pull request saying why it is needed.

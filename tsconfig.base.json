@@ -20,6 +20,9 @@
 
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "noEmit": true
+    "noEmit": true,
+
+    // A relative import into another package fails with TS6059; package-name imports still work.
+    "rootDir": "${configDir}/src"
   }
 }
