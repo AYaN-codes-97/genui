@@ -4,7 +4,7 @@ title: Chat API (Phase 2)
 description: HTTP routes, server modules and their interfaces for creating conversations and streaming assistant replies.
 status: draft
 tags: [design, server, api, streaming]
-generated: { by: github-copilot/claude-opus-5.5, at: "2026-11-24T02:12:55Z" }
+generated: { by: github-copilot/claude-opus-5.5, at: "2026-12-12T06:11:14Z" }
 ---
 
 # Chat API (Phase 2)
@@ -158,6 +158,10 @@ export interface EventStream {
 export function openEventStream(res: Response, options?: { heartbeatMs?: number }): EventStream;
 ```
 
+While open, the stream sends a heartbeat every `heartbeatMs` (default 15000): the SSE
+comment line `: ping` followed by a blank line. See
+[heartbeats](../architecture/stream-protocol.md#heartbeats).
+
 ### App wiring
 
 ```ts
@@ -171,6 +175,17 @@ export function createApp(deps: AppDeps, registerRoutes?: (app: Express) => void
 
 `main.ts` uses the memory repository, and Gemini when `GEMINI_API_KEY` is set; otherwise
 the echo provider, with a one-line warning at startup.
+
+### Echo provider
+
+The echo provider makes replies predictable, so tests and local runs need no API key.
+
+* `model` is `"echo"`.
+* The reply is the text of the last user turn, unchanged.
+* It sends one `text` event per word. Each delta is a word plus the whitespace after it,
+  so the deltas joined together equal the original text exactly.
+* It ends with `completed`, with `finishReason: "stop"` and no `usage` or `providerSteps`.
+* If `signal` aborts, it stops without a final event.
 
 ## Work plan
 
