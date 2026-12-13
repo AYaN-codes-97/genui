@@ -11,6 +11,10 @@ export function openEventStream(
   res: Response,
   options?: { heartbeatMs?: number },
 ): EventStream {
+  // The client may have left while the route was awaiting repository work.
+  if (res.destroyed || res.writableEnded) {
+    return { closed: true, send: () => false, close() { /* Already closed. */ } };
+  }
   res.setHeader('content-type', 'text/event-stream; charset=utf-8');
   res.setHeader('cache-control', 'no-cache, no-transform');
   res.setHeader('x-accel-buffering', 'no');

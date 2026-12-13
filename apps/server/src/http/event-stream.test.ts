@@ -80,13 +80,20 @@ describe('openEventStream', () => {
       { type: 'error', code: 'internal', message: 'Internal error', retryable: false, requestId: 'req_1' },
     ];
     const sent: boolean[] = [];
-    const { response } = await connect(undefined, (stream) => {
-      for (const event of events) sent.push(stream.send(event));
-      stream.close();
-    });
+    const bodies: string[] = [];
+    // A completion and a terminal error belong to different replies.
+    for (const reply of [events.slice(0, 3), events.slice(3)]) {
+      const { response } = await connect(undefined, (stream) => {
+        for (const event of reply) sent.push(stream.send(event));
+        stream.close();
+      });
+      const body = await response.text();
+      expect(body).toBe(reply.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(''));
+      bodies.push(body);
+    }
 
     expect(sent).toEqual([true, true, true, true]);
-    const text = await response.text();
+    const text = bodies.join('');
     expect(text).toBe(events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(''));
     expect(text).toContain('data: {"type":"text.delta","messageId":"' + messageId + '","delta":"Hello\\n\\"world\\"\\r\\n"}\n\n');
     expect(text.split('\n').filter((line) => line.startsWith('data:'))).toHaveLength(4);
@@ -142,6 +149,41 @@ describe('openEventStream', () => {
     expect(clear).toHaveBeenCalledWith(interval.mock.results[0]?.value);
     while (!(await reader.read()).done) { /* Drain frames buffered before close. */ }
     expect(stream.closed).toBe(true);
+  });
+
+  it('delivers a complete delta before the producer closes the response', async () => {
+    const { response, stream } = await connect();
+    const reader = response.body!.getReader();
+    const decoder = new TextDecoder();
+    try {
+      expect(stream.send(delta)).toBe(true);
+      let frame = '';
+      while (!frame.includes('\n\n')) {
+        const { value, done } = await reader.read();
+        if (done) throw new Error('Response ended before a complete frame');
+        frame += decoder.decode(value, { stream: true });
+      }
+      expect(frame).toBe(`event: text.delta\ndata: ${JSON.stringify(delta)}\n\n`);
+      expect(stream.closed).toBe(false);
+    } finally {
+      stream.close();
+      await reader.cancel();
+    }
+  });
+
+  it('does not start a heartbeat when opening after the response disconnected', async () => {
+    const { response, res } = await connect();
+    const disconnected = once(res, 'close');
+    await response.body!.cancel();
+    await disconnected;
+    const interval = vi.spyOn(globalThis, 'setInterval');
+    const headers = vi.spyOn(res, 'setHeader');
+    const late = openEventStream(res);
+    expect(late.closed).toBe(true);
+    expect(late.send(delta)).toBe(false);
+    late.close();
+    expect(headers).not.toHaveBeenCalled();
+    expect(interval).not.toHaveBeenCalled();
   });
 
   it('stops the timer and writes nothing after the client disconnects', async () => {
