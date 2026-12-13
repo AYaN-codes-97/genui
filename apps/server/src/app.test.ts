@@ -4,9 +4,10 @@ import { ApiErrorBodySchema } from '@genui/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createMemoryRepository } from './conversations/memory-repository.ts';
+import { createEchoProvider } from './llm/fake-provider.ts';
 
 describe('createApp', () => {
-  const app = createApp({ repository: createMemoryRepository() }, (routes) => {
+  const app = createApp({ repository: createMemoryRepository(), provider: createEchoProvider() }, (routes) => {
     routes.get('/throw', () => {
       throw new Error('private error message');
     });

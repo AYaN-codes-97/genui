@@ -24,7 +24,7 @@ apps/web (React) --HTTP + SSE--> apps/server (Express) --LlmProvider port--> Gem
 | Path | Status | Purpose |
 | --- | --- | --- |
 | [packages/shared](../../packages/shared/src/index.ts) | built | Zod schemas and types for messages, API bodies, errors and stream events. No build step: consumers import the `.ts` source. |
-| `apps/server` | built | Express 5 API with health check, shared errors and in-memory conversation creation and retrieval. Message streaming is planned. |
+| `apps/server` | built | Express 5 API with health check, shared errors, in-memory conversations and message streaming. |
 | `apps/web` | planned | React + Vite + Tailwind chat UI. |
 | [tools/harness](../../tools/harness/src/check-docs.ts) | built | Repo sensors, starting with `check:docs`. |
 

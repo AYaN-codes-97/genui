@@ -3,8 +3,10 @@ import { IdSchema, type ApiErrorBody, type ConversationResponse } from '@genui/s
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import { z } from 'zod';
 import { toConversation, type ConversationRepository } from './conversations/repository.ts';
+import type { LlmProvider } from './llm/provider.ts';
+import { messageRoute } from './messages.ts';
 
-export type AppDeps = { readonly repository: ConversationRepository };
+export type AppDeps = { readonly repository: ConversationRepository; readonly provider: LlmProvider };
 
 const RequestIdSchema = z.string().regex(/^[A-Za-z0-9._-]{1,128}$/);
 
@@ -69,6 +71,8 @@ export function createApp(deps: AppDeps, registerRoutes?: (app: Express) => void
       res.json({ conversation: toConversation(stored) } satisfies ConversationResponse);
     }).catch(next);
   });
+
+  app.post('/api/conversations/:id/messages', messageRoute(deps.repository, deps.provider));
 
   app.use('/api/conversations', invalidParameter);
 

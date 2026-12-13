@@ -5,7 +5,7 @@ description: The SSE events the server sends to the browser while a reply stream
 status: draft
 tags: [contract, sse, streaming]
 resource: ../../packages/shared/src/stream.ts
-generated: { by: github-copilot/claude-opus-5.5, at: "2026-12-12T06:11:14Z" }
+generated: { by: github-copilot/unknown, at: "2026-12-13T19:02:00Z" }
 ---
 
 # Chat stream protocol
@@ -43,8 +43,7 @@ whole event as JSON on one line. Clients parse it with `ChatStreamEventSchema`.
 `message.completed` or `error`. An `error` can also arrive alone, before
 `message.started`. Nothing follows the final event.
 
-The schemas check each event, not the order. Server tests will enforce the order
-once `apps/server` exists.
+The schemas check each event, not the order. Server tests enforce the order.
 
 ## Heartbeats
 
