@@ -4,7 +4,7 @@ import { createServer } from 'node:net';
 import { createInterface } from 'node:readline';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
-function waitForReadiness(child: ChildProcessWithoutNullStreams, port: number): Promise<void> {
+function waitForReadiness(child: ChildProcessWithoutNullStreams): Promise<void> {
   let stderr = '';
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', (chunk: string) => { stderr += chunk; });
@@ -13,7 +13,7 @@ function waitForReadiness(child: ChildProcessWithoutNullStreams, port: number): 
     child.once('error', reject);
     child.once('close', () => reject(new Error(`Server exited before readiness: ${stderr}`)));
     lines.on('line', (line) => {
-      if (line === `server listening on http://localhost:${port}`) resolve();
+      if (line === 'server listening') resolve();
     });
   });
 }
@@ -39,7 +39,7 @@ describe('server entry point', () => {
         await once(child, 'exit');
       }
     });
-    await waitForReadiness(child, port);
+    await waitForReadiness(child);
     const response = await fetch(`http://127.0.0.1:${port}/health`);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: 'ok' });
@@ -50,7 +50,7 @@ describe('server entry point', () => {
       cwd: process.cwd(),
       env: { ...process.env, PORT: 'invalid', NODE_ENV: 'test' },
     });
-    await expect(waitForReadiness(child, 3000)).rejects.toThrow(/Server exited before readiness:.*PORT/s);
+    await expect(waitForReadiness(child)).rejects.toThrow(/Server exited before readiness:.*PORT/s);
   }, 15000);
 
   it('rejects invalid configuration before listening', async () => {
