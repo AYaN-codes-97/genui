@@ -18,7 +18,7 @@ const ledger = z.strictObject({
 });
 type Outcome = z.infer<typeof event>;
 
-async function load(file: string): Promise<Outcome[]> {
+export async function loadLedger(file: string): Promise<Outcome[]> {
   try {
     return ledger.parse(JSON.parse(await readFile(file, 'utf8'))).events;
   } catch (error) {
@@ -37,7 +37,7 @@ export async function syncLedger(file: string, read: (page: number) => Promise<u
   const handle = await open(pending, 'wx');
   let published = false;
   try {
-    const previous = await load(file);
+    const previous = await loadLedger(file);
     const seen = new Map(previous.map((row) => [key(row), row]));
     for (let page = 1; ; page++) {
       const batch = pulls.parse(await read(page));
