@@ -22,6 +22,7 @@
     "guard:tamper": "node tools/harness/src/guard-tamper.ts",
     "dev:server": "node apps/server/src/main.ts",
     "factory:ledger": "node tools/harness/src/factory-ledger.ts",
+    "factory:classify": "node tools/harness/src/factory-classify.ts",
     "verify": "npm run typecheck && npm run lint && npm run check:docs && npm test"
   },
   "devDependencies": {
