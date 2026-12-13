@@ -12,7 +12,52 @@
     "typescript/no-explicit-any": "error",
     "typescript/no-misused-promises": "error",
     "typescript/switch-exhaustiveness-check": "error",
-    "import/no-cycle": "error"
+    "import/no-cycle": "error",
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        "paths": [{ "name": "@google/genai", "message": "Only apps/server/src/llm/gemini/ imports the Gemini SDK (ADR 0002)." }]
+      }
+    ]
   },
+  "overrides": [
+    {
+      "files": ["apps/server/src/llm/gemini/**"],
+      "rules": { "eslint/no-restricted-imports": "off" }
+    },
+    {
+      "files": ["packages/shared/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "@google/genai", "message": "Shared contracts stay provider-free (ADR 0002)." },
+              { "name": "express", "message": "Shared contracts run in the browser too; keep them free of server code." }
+            ],
+            "patterns": [
+              { "group": ["node:*"], "message": "Shared contracts run in the browser too; no Node built-ins." },
+              { "group": ["@genui/*"], "message": "Shared contracts depend on no other workspace package." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "@google/genai", "message": "The browser never calls Gemini; go through the server (ADR 0002)." },
+              { "name": "@genui/server", "message": "apps/web never imports apps/server; share types through @genui/shared." },
+              { "name": "express", "message": "apps/web never imports server code." }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "ignorePatterns": ["**/coverage/**", "**/dist/**"]
 }

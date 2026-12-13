@@ -25,7 +25,8 @@ Run `npm run verify` after every meaningful change, not only at the end.
 | `packages/shared/` | Zod contracts shared by server and web | [stream protocol](docs/architecture/stream-protocol.md) |
 | `apps/server/` | Express API (planned) | [ADR 0002](docs/decisions/0002-llm-provider-port.md), [ADR 0003](docs/decisions/0003-server-owns-conversations.md) |
 | `apps/web/` | React chat UI (planned) | [ADR 0001](docs/decisions/0001-own-sse-stream-protocol.md) |
-| `tools/harness/` | Repo sensors: `check:docs`, `guard:tamper` | [ADR 0005](docs/decisions/0005-tamper-guard.md) |
+| `tools/harness/` | Repo sensors: `check:docs`, `guard:tamper` | [ADR 0007](docs/decisions/0007-tamper-guard-pull-request-target.md) |
+| `tests/acceptance/` | Black-box tests written from the spec before the feature; protected | [ADR 0008](docs/decisions/0008-black-box-acceptance-tests.md) |
 | `docs/` | Knowledge bundle: architecture, decisions, references | [docs/index.md](docs/index.md) |
 | `.github/` | CI, ruleset, agent setup, agent profiles, issue and PR templates | [ADR 0006](docs/decisions/0006-first-agent-worker.md) |
 
@@ -41,7 +42,8 @@ Run `npm run verify` after every meaningful change, not only at the end.
 * A change to a contract in `packages/shared` needs updated tests in the same pull
   request and an ADR if behaviour changes. See [stream protocol](docs/architecture/stream-protocol.md).
 * Only the Gemini adapter imports `@google/genai`. `apps/web` never imports from
-  `apps/server`. See [system overview](docs/architecture/system.md).
+  `apps/server`. See [system overview](docs/architecture/system.md). Lint
+  (`no-restricted-imports`) and the compiler (`rootDir`) enforce both.
 * Parse data with Zod where it enters the system: HTTP bodies, SSE frames,
   provider responses, environment variables.
 * Every new dependency gets one line in the pull request saying why it is needed.
@@ -62,6 +64,10 @@ Run `npm run verify` after every meaningful change, not only at the end.
 * For a bug or a new behaviour, write the failing test first, run it, and see it
   fail for the right reason. Then make it pass.
 * Tests must not call real model APIs or the network. Use the fake provider.
+* `tests/acceptance/` holds black-box tests a human or another agent wrote from the
+  spec. Never edit them in an implementation pull request; make them pass. Run them
+  with `npm run test:acceptance` (they start the real server, so they need loopback
+  networking). They are not part of `verify` yet.
 
 ## Docs
 
@@ -78,7 +84,8 @@ house rules on top. `npm run check:docs` enforces them and prints a fix for each
   If you can't tell which model you are, use `github-copilot/unknown`.
 * Never add a `verified` entry with a `human:` actor. Only humans add those.
 * External API docs must cite `sources` (footnotes `[^id]` match `sources[].id`)
-  and set `stale_after`.
+  and set `stale_after`. Pull requests only warn about stale docs; a weekly
+  workflow (`doc-freshness.yml`) opens an issue for them.
 * When code changes behaviour that a doc describes, update the doc in the same pull request.
 * To reverse a decision, write a new ADR. Don't rewrite the old one.
 

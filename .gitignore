@@ -6,6 +6,9 @@ dist/
 *.tsbuildinfo
 coverage/
 
+# Local factory history and in-progress snapshots
+/.factory/
+
 # secrets: only the documented template is committed
 .env
 .env.*
