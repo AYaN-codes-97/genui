@@ -18,8 +18,10 @@
     "test:watch": "vitest --project unit",
     "test:acceptance": "vitest run --project acceptance",
     "check:docs": "node tools/harness/src/check-docs.ts",
+    "factory:observe": "node tools/harness/src/factory-observe.ts",
     "guard:tamper": "node tools/harness/src/guard-tamper.ts",
     "dev:server": "node apps/server/src/main.ts",
+    "factory:ledger": "node tools/harness/src/factory-ledger.ts",
     "verify": "npm run typecheck && npm run lint && npm run check:docs && npm test"
   },
   "devDependencies": {
