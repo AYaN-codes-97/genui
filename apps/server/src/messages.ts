@@ -80,33 +80,43 @@ export function messageRoute(repository: ConversationRepository, provider: LlmPr
       };
       try {
         const iterator = provider.streamReply({ history, signal: controller.signal })[Symbol.asyncIterator]();
-        while (!controller.signal.aborted) {
-          const result = await Promise.race([iterator.next(), abort]);
-          if (!result || controller.signal.aborted) break;
-          if (result.done) {
-            await fail('internal', 'Internal error');
-            break;
-          }
-          const event = result.value;
-          if (event.type === 'text') {
-            ttftMs ??= performance.now() - started;
-            text += event.delta;
-            stream.send({ type: 'text.delta', messageId, delta: event.delta });
-          } else if (event.type === 'completed') {
-            await repository.updateMessage(conversationId, messageId, {
-              status: 'complete', parts: [{ type: 'text', text }],
-              metadata: { model: provider.model, finishReason: event.finishReason, usage: event.usage,
-                ttftMs, durationMs: performance.now() - started },
-              providerSteps: event.providerSteps,
-            });
-            if (!controller.signal.aborted) {
-              stream.send({ type: 'message.completed', messageId, finishReason: event.finishReason, usage: event.usage });
+        try {
+          while (!controller.signal.aborted) {
+            const result = await Promise.race([iterator.next(), abort]);
+            if (!result || controller.signal.aborted) break;
+            if (result.done) {
+              await fail('internal', 'Internal error');
+              break;
             }
-            break;
-          } else {
-            await fail(event.code, event.message);
-            break;
+            const event = result.value;
+            if (event.type === 'text') {
+              ttftMs ??= performance.now() - started;
+              text += event.delta;
+              stream.send({ type: 'text.delta', messageId, delta: event.delta });
+            } else if (event.type === 'completed') {
+              await repository.updateMessage(conversationId, messageId, {
+                status: 'complete', parts: [{ type: 'text', text }],
+                metadata: { model: provider.model, finishReason: event.finishReason, usage: event.usage,
+                  ttftMs, durationMs: performance.now() - started },
+                providerSteps: event.providerSteps,
+              });
+              if (!controller.signal.aborted) {
+                stream.send({ type: 'message.completed', messageId, finishReason: event.finishReason, usage: event.usage });
+              }
+              break;
+            } else {
+              await fail(event.code, event.message);
+              break;
+            }
           }
+        } finally {
+          void (async () => {
+            try {
+              await iterator.return?.();
+            } catch {
+              return;
+            }
+          })();
         }
       } catch {
         if (!controller.signal.aborted) await fail('internal', 'Internal error');

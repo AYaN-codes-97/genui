@@ -93,6 +93,25 @@ it('treats a provider that ends without a terminal event as an internal error', 
   expect(conversation.messages.at(-1)).toMatchObject({ status: 'error', parts: [{ type: 'text', text: 'partial' }] });
 });
 
+it('closes the provider iterator after its terminal event', async () => {
+  let closed = false;
+  const provider: LlmProvider = {
+    model: 'fake',
+    async *streamReply() {
+      try {
+        yield { type: 'completed', finishReason: 'stop' };
+        yield { type: 'text', delta: 'unexpected' };
+      } finally {
+        closed = true;
+      }
+    },
+  };
+  const { send } = await setup(provider);
+  expect((await events(await send({ clientMessageId: randomUUID(), text: 'hi' }))).map((event) => event.type))
+    .toEqual(['message.started', 'message.completed']);
+  await expect.poll(() => closed).toBe(true);
+});
+
 it('validates input and rejects unknown, duplicate and concurrent requests', async () => {
   const provider = createFakeProvider([{ type: 'completed', finishReason: 'stop', delayMs: 200 }]);
   const { send, conversation } = await setup(provider);
