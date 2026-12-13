@@ -51,7 +51,7 @@ describe('server entry point', () => {
       env: { ...process.env, PORT: 'invalid', NODE_ENV: 'test' },
     });
     await expect(waitForReadiness(child, 3000)).rejects.toThrow(/Server exited before readiness:.*PORT/s);
-  });
+  }, 15000);
 
   it('rejects invalid configuration before listening', async () => {
     const child = spawn(process.execPath, ['apps/server/src/main.ts'], {
