@@ -19,6 +19,17 @@ async function createConversation(): Promise<Response> {
 }
 
 describe('POST /api/conversations', () => {
+  it.each([
+    ['malformed JSON', '{'],
+    ['an oversized JSON object', '{}'.padEnd(65_537)],
+  ])('rejects %s before creating a conversation', async (_case, body) => {
+    const response = await fetch(`${server.baseUrl}/api/conversations`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body,
+    });
+    expect(response.status).toBe(400);
+    expect(ApiErrorBodySchema.parse(await response.json()).error.code).toBe('validation_failed');
+  });
+
   it('creates an empty conversation', async () => {
     const response = await createConversation();
 
@@ -50,6 +61,12 @@ describe('GET /api/conversations/:id', () => {
     ['an unknown id', randomUUID()],
     ['an id that is not a UUID', 'not-a-uuid'],
   ])('answers 404 not_found for %s', async (_case, id) => {
+    const created = await createConversation();
+    expect(created.status).toBe(201);
+    const { conversation } = ConversationResponseSchema.parse(await created.json());
+    const known = await fetch(`${server.baseUrl}/api/conversations/${conversation.id}`);
+    expect(known.status).toBe(200);
+    expect(ConversationResponseSchema.parse(await known.json()).conversation.id).toBe(conversation.id);
     const response = await fetch(`${server.baseUrl}/api/conversations/${id}`, { headers: { 'x-request-id': 'acceptance-get-404' } });
 
     expect(response.status).toBe(404);

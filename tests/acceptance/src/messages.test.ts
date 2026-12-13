@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { ApiErrorBodySchema, ConversationResponseSchema, MAX_MESSAGE_CHARS } from '@genui/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type Frame, parseFrames, postJson } from './http.ts';
+import { type Frame, readFrames, postJson } from './http.ts';
 import { type RunningServer, startServer } from './server.ts';
 
 let server: RunningServer;
@@ -18,6 +18,7 @@ afterAll(async () => {
 
 async function newConversationId(): Promise<string> {
   const response = await fetch(`${server.baseUrl}/api/conversations`, { method: 'POST' });
+  expect(response.status, 'prerequisite: create conversation (#11)').toBe(201);
   return ConversationResponseSchema.parse(await response.json()).conversation.id;
 }
 
@@ -27,7 +28,10 @@ function messagesUrl(conversationId: string): string {
 
 async function send(conversationId: string, text: string, clientMessageId = randomUUID()): Promise<{ response: Response; frames: Frame[] }> {
   const response = await postJson(messagesUrl(conversationId), { clientMessageId, text });
-  const frames = response.ok ? parseFrames(await response.text()) : [];
+  const frames: Frame[] = [];
+  if (response.ok) {
+    for await (const frame of readFrames(response)) frames.push(frame);
+  }
   return { response, frames };
 }
 
@@ -45,7 +49,11 @@ describe('POST /api/conversations/:id/messages, streaming', () => {
     const last = rest.at(-1);
     expect(first).toMatchObject({ type: 'message.started', conversationId, userMessageId: clientMessageId, model: 'echo' });
     expect(last).toMatchObject({ type: 'message.completed', finishReason: 'stop' });
+    expect(last).not.toHaveProperty('usage');
     const deltas = rest.slice(0, -1);
+    expect(deltas).toMatchObject([
+      { delta: 'Hello ' }, { delta: 'there,  ' }, { delta: 'streaming\t' }, { delta: 'world!' },
+    ]);
     expect(deltas.every((event) => event.type === 'text.delta')).toBe(true);
     expect(deltas.map((event) => (event.type === 'text.delta' ? event.delta : '')).join('')).toBe(text);
     if (first?.type !== 'message.started') throw new Error('expected message.started first');
@@ -83,6 +91,10 @@ describe('POST /api/conversations/:id/messages, streaming', () => {
       parts: [{ type: 'text', text: 'Remember this' }],
       metadata: { model: 'echo', finishReason: 'stop' },
     });
+    const metadata = conversation.messages[1]?.metadata;
+    expect(metadata).not.toHaveProperty('usage');
+    expect(metadata?.ttftMs).toBeTypeOf('number');
+    expect(metadata?.durationMs).toBeTypeOf('number');
   });
 
   it('keeps every turn in order across several messages', async () => {
@@ -104,6 +116,9 @@ describe('POST /api/conversations/:id/messages, streaming', () => {
 
 describe('POST /api/conversations/:id/messages, errors before the stream', () => {
   it('answers 404 not_found for an unknown conversation', async () => {
+    // A catch-all 404 must not count as evidence that this route exists.
+    const known = await send(await newConversationId(), 'hi');
+    expect(known.response.status).toBe(200);
     const response = await postJson(messagesUrl(randomUUID()), { clientMessageId: randomUUID(), text: 'hi' });
 
     expect(response.status).toBe(404);
@@ -151,5 +166,19 @@ describe('POST /api/conversations/:id/messages, errors before the stream', () =>
 
     expect(response.status).toBe(400);
     expect(ApiErrorBodySchema.parse(await response.json()).error.code).toBe('validation_failed');
+  });
+
+  it('enforces the HTTP byte limit independently of the message length limit', async () => {
+    const url = messagesUrl(await newConversationId());
+    const json = JSON.stringify({ clientMessageId: randomUUID(), text: 'hi' });
+    const post = (bytes: number) => fetch(url, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: json.padEnd(bytes),
+    });
+    const oversized = await post(65_537);
+    expect(oversized.status).toBe(400);
+    expect(ApiErrorBodySchema.parse(await oversized.json()).error.code).toBe('validation_failed');
+    const allowed = await post(63_999);
+    expect(allowed.status).toBe(200);
+    await allowed.body?.cancel();
   });
 });
