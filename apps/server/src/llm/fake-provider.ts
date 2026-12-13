@@ -41,13 +41,14 @@ export function createFakeProvider(
 
 export function createEchoProvider(): LlmProvider {
   return {
-    model: 'fake',
-    streamReply({ history, signal }) {
+    model: 'echo',
+    async *streamReply({ history, signal }): AsyncIterable<LlmEvent> {
       const lastUser = history.findLast((turn) => turn.role === 'user');
-      return playScript([
-        { type: 'text', delta: `echo: ${lastUser?.text ?? ''}` },
-        { type: 'completed', finishReason: 'stop' },
-      ], signal);
+      for (const match of (lastUser?.text ?? '').matchAll(/\S+\s*/gu)) {
+        if (signal.aborted) return;
+        yield { type: 'text', delta: match[0] };
+      }
+      if (!signal.aborted) yield { type: 'completed', finishReason: 'stop' };
     },
   };
 }

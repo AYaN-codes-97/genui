@@ -94,6 +94,33 @@ describe('createFakeProvider', () => {
 });
 
 describe('createEchoProvider', () => {
+  it('identifies the echo model separately from the scripted fake', () => {
+    expect(createEchoProvider().model).toBe('echo');
+  });
+
+  it('preserves each word and its following whitespace without inventing metadata', async () => {
+    const history: LlmTurn[] = [{ role: 'user', text: 'one  café\tthree\nfour!' }];
+    const events = createEchoProvider().streamReply({ history, signal: new AbortController().signal });
+    expect(await collect(events)).toStrictEqual([
+      { type: 'text', delta: 'one  ' },
+      { type: 'text', delta: 'café\t' },
+      { type: 'text', delta: 'three\n' },
+      { type: 'text', delta: 'four!' },
+      { type: 'completed', finishReason: 'stop' },
+    ]);
+  });
+
+  it('emits nothing after cancellation before or between words', async () => {
+    const controller = new AbortController();
+    const input = { history: [{ role: 'user', text: 'one two' }], signal: controller.signal } as const;
+    const provider = createEchoProvider();
+    const iterator = provider.streamReply(input)[Symbol.asyncIterator]();
+    expect((await iterator.next()).value).toEqual({ type: 'text', delta: 'one ' });
+    controller.abort();
+    expect((await iterator.next()).done).toBe(true);
+    expect(await collect(provider.streamReply(input))).toEqual([]);
+  });
+
   it('echoes the last user turn followed by completion', async () => {
     const provider = createEchoProvider();
     const history: LlmTurn[] = [
@@ -102,7 +129,7 @@ describe('createEchoProvider', () => {
       { role: 'assistant', text: 'not the user' },
     ];
     expect(await collect(provider.streamReply({ history, signal: new AbortController().signal }))).toEqual([
-      { type: 'text', delta: 'echo: latest' },
+      { type: 'text', delta: 'latest' },
       { type: 'completed', finishReason: 'stop' },
     ]);
   });
@@ -113,7 +140,7 @@ describe('createEchoProvider', () => {
       history: [{ role: 'user', text: 'hello' }],
       signal: controller.signal,
     })[Symbol.asyncIterator]();
-    expect((await iterator.next()).value).toEqual({ type: 'text', delta: 'echo: hello' });
+    expect((await iterator.next()).value).toEqual({ type: 'text', delta: 'hello' });
     controller.abort();
     expect((await iterator.next()).done).toBe(true);
   });
