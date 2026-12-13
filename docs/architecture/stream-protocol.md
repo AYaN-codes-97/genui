@@ -5,7 +5,7 @@ description: The SSE events the server sends to the browser while a reply stream
 status: draft
 tags: [contract, sse, streaming]
 resource: ../../packages/shared/src/stream.ts
-generated: { by: github-copilot/claude-opus-5.5, at: "2026-11-20T04:02:58Z" }
+generated: { by: github-copilot/claude-opus-5.5, at: "2026-12-12T06:11:14Z" }
 ---
 
 # Chat stream protocol
@@ -45,6 +45,13 @@ whole event as JSON on one line. Clients parse it with `ChatStreamEventSchema`.
 
 The schemas check each event, not the order. Server tests will enforce the order
 once `apps/server` exists.
+
+## Heartbeats
+
+While a stream is open, the server sends `: ping` followed by a blank line every 15
+seconds, so proxies don't close an idle connection. Lines starting with `:` are SSE
+comments: they are not events, and clients ignore them. Heartbeats can arrive at any
+point, including before `message.started`.
 
 ## Changing this contract
 
