@@ -3,9 +3,10 @@ import type { Server } from 'node:http';
 import { ApiErrorBodySchema } from '@genui/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
+import { createMemoryRepository } from './conversations/memory-repository.ts';
 
 describe('createApp', () => {
-  const app = createApp((routes) => {
+  const app = createApp({ repository: createMemoryRepository() }, (routes) => {
     routes.get('/throw', () => {
       throw new Error('private error message');
     });
