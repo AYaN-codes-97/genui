@@ -18,7 +18,7 @@ describe('findTampering', () => {
     ).toEqual([]);
   });
 
-  it.each(['.github/workflows/ci.yml', 'tools/harness/src/tamper.ts', 'AGENTS.md', '.oxlintrc.json', 'tsconfig.base.json', 'apps/web/vitest.config.ts'])(
+  it.each(['.github/workflows/ci.yml', 'tools/harness/src/tamper.ts', 'AGENTS.md', '.oxlintrc.json', 'tsconfig.base.json', 'apps/web/vitest.config.ts', 'vitest.config.ts', 'tests/acceptance/src/conversations.test.ts'])(
     'flags a change to protected path %s',
     (path) => {
       expect(rules([change(path)])).toEqual(['protected-path']);
