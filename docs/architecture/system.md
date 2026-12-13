@@ -4,7 +4,7 @@ title: System overview
 description: Workspace layout, what exists today, and the dependency rules between packages.
 status: draft
 tags: [architecture, workspaces]
-generated: { by: github-copilot/unknown, at: "2026-11-23T19:24:02Z" }
+generated: { by: github-copilot/gpt-6.3-astra, at: "2026-12-13T16:45:57Z" }
 ---
 
 # System overview
@@ -24,7 +24,7 @@ apps/web (React) --HTTP + SSE--> apps/server (Express) --LlmProvider port--> Gem
 | Path | Status | Purpose |
 | --- | --- | --- |
 | [packages/shared](../../packages/shared/src/index.ts) | built | Zod schemas and types for messages, API bodies, errors and stream events. No build step: consumers import the `.ts` source. |
-| `apps/server` | built | Express 5 API foundation with health check and error handling; conversations and SSE are planned. |
+| `apps/server` | built | Express 5 API with health check, shared errors and in-memory conversation creation and retrieval. Message streaming is planned. |
 | `apps/web` | planned | React + Vite + Tailwind chat UI. |
 | [tools/harness](../../tools/harness/src/check-docs.ts) | built | Repo sensors, starting with `check:docs`. |
 
