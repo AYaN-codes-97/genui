@@ -5,13 +5,14 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { createMemoryRepository } from './conversations/memory-repository.ts';
 import type { ConversationRepository } from './conversations/repository.ts';
+import { createEchoProvider } from './llm/fake-provider.ts';
 
 let repository: ConversationRepository;
 let url: string;
 
 beforeEach(async () => {
   repository = createMemoryRepository();
-  const server = createApp({ repository }).listen(0, '127.0.0.1');
+  const server = createApp({ repository, provider: createEchoProvider() }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Expected TCP address');
